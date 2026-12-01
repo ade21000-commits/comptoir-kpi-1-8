@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jeu d'entraînement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link id="fonts" rel="stylesheet" href="">
+<style>
+:root{color-scheme:light dark;--bg:#1d4434;--bg2:#0f261d;--carte:#efe0bd;--carte2:#e2cd9c;--encre:#2a241a;--accent:#c41e3a;--ok:#2f7d4f;--on:#f3ecd8;--mute:#b9c9bd;--titre:"Archivo",system-ui,sans-serif;--texte:"Courier Prime",monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,var(--bg) 0%,var(--bg2) 90%) fixed;color:var(--on);font:16px/1.55 var(--titre);min-height:100vh;overflow-x:clip}
+.wrap{max-width:820px;margin:0 auto;padding:clamp(20px,4vw,44px) max(4vw,14px) 60px}
+h1{font-weight:900;font-size:clamp(32px,6vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 22px}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin-bottom:22px}
+.rank{font-weight:700;font-size:18px}
+.xpbar{flex:1 1 220px;height:12px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden}
+.xpbar i{display:block;height:100%;background:linear-gradient(90deg,#e9c46a,#f4a261);width:0;transition:width .5s}
+.xptxt{font-size:14px;color:var(--mute);white-space:nowrap}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.lv{position:relative;text-align:left;background:var(--carte);color:var(--encre);border:0;border-radius:4px 14px 6px 6px;padding:26px 18px 18px;min-height:170px;box-shadow:0 10px 0 -4px var(--carte2),0 14px 28px rgba(0,0,0,.35);transition:transform .15s}
+.lv::before{content:"";position:absolute;top:-12px;left:14px;width:42%;height:16px;background:var(--carte);border-radius:8px 8px 0 0}
+.lv:hover:not(:disabled){transform:translateY(-3px)}
+.lv:disabled{opacity:.55;cursor:not-allowed}
+.lv b{display:block;font-size:20px;line-height:1.15;margin-bottom:6px}
+.lv small{display:block;font-family:var(--texte);font-size:14px}
+.lv .best{margin-top:12px;font-size:14px;font-weight:700}
+.stamp{position:absolute;right:12px;bottom:14px;transform:rotate(-12deg);border:3px solid var(--accent);color:var(--accent);font-weight:900;font-size:13px;padding:2px 8px;border-radius:4px;opacity:.9}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{background:var(--on);color:#14261d;border:0;border-radius:8px;padding:12px 18px;min-height:44px;font-weight:700}
+.btn.ghost{background:transparent;color:var(--on);border:2px solid rgba(243,236,216,.4)}
+.btn.red{background:var(--accent);color:#fff}
+.hud{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:15px;color:var(--mute);margin-bottom:10px}
+.hud b{color:var(--on)}
+.prog{height:6px;border-radius:3px;background:rgba(255,255,255,.12);margin-bottom:22px;overflow:hidden}.prog i{display:block;height:100%;background:var(--on);transition:width .3s}
+.file{position:relative;background:var(--carte);color:var(--encre);border-radius:4px 16px 8px 8px;padding:clamp(22px,4vw,36px);box-shadow:0 12px 0 -5px var(--carte2),0 24px 40px rgba(0,0,0,.4);margin-top:14px}
+.file::before{content:attr(data-tab);position:absolute;top:-26px;left:18px;background:var(--carte);padding:4px 16px 6px;border-radius:10px 10px 0 0;font-weight:700;font-size:14px}
+.ctx{font-family:var(--texte);font-size:16.5px;line-height:1.5;margin:0 0 14px;white-space:pre-line}
+.q{font-weight:700;font-size:19px;line-height:1.3;margin:0 0 16px;text-wrap:balance}
+.opts{display:grid;gap:10px}
+.opt{text-align:left;background:rgba(255,255,255,.55);color:var(--encre);border:2px solid var(--carte2);border-radius:8px;padding:12px 14px;min-height:48px;font-size:16px;transition:background .15s,border-color .15s}
+.opt:hover:not(:disabled){border-color:var(--encre)}
+.opt:disabled{cursor:default}
+.opt.good{background:#d7eedc;border-color:var(--ok)}
+.opt.bad{background:#f6d4d8;border-color:var(--accent)}
+.verdict{position:absolute;top:18px;right:18px;transform:rotate(-10deg) scale(1.6);opacity:0;border:4px solid;font-weight:900;font-size:22px;padding:2px 12px;border-radius:6px;pointer-events:none;transition:transform .25s cubic-bezier(.2,1.6,.4,1),opacity .2s}
+.verdict.show{transform:rotate(-10deg) scale(1);opacity:.92}
+.verdict.v-ok{color:var(--ok);border-color:var(--ok)}.verdict.v-ko{color:var(--accent);border-color:var(--accent)}
+.fb{margin-top:18px;border-top:2px dashed var(--carte2);padding-top:14px;display:none}
+.fb.show{display:block}
+.fb p{margin:0 0 10px}
+.fb .lab{font-weight:900;margin-right:6px}
+.fb .img{background:rgba(255,230,160,.45);border-left:4px solid #e0a72c;padding:10px 12px;border-radius:0 6px 6px 0}
+.end{text-align:center}
+.big{font-size:clamp(48px,10vw,80px);font-weight:900;line-height:1}
+.miss{text-align:left;margin-top:20px}
+.miss li{margin-bottom:8px}
+dialog{max-width:640px;width:calc(100% - 28px);border:0;border-radius:12px;background:var(--carte);color:var(--encre);padding:24px;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 12px;font-size:24px}
+dialog ul{padding-left:20px;margin:0 0 16px}dialog li{margin-bottom:8px}
+.note{font-size:14px;color:var(--mute);margin-top:28px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){.q{font-size:17px}.verdict{font-size:17px;top:12px;right:10px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<dialog id="memo"><div id="memoBody"></div><button class="btn red" id="memoClose">Fermer</button></dialog>
+<script>
+{
+const CONFIG={
+ "id": "bts-mecp2-kpi-1-8",
+ "titre": "Le Comptoir des KPI",
+ "sousTitre": "Tranche les fiches de caisse, gagne des galons. Chaque erreur revient en fin de partie jusqu'à ce qu'elle soit juste.",
+ "seuil": 0.8,
+ "mots": {
+  "carte": "Fiche",
+  "cartes": "fiches",
+  "valide": "JUSTE",
+  "rejete": "À REPRENDRE",
+  "maitrise": "MAÎTRISÉ",
+  "regle": "Règle",
+  "image": "Image",
+  "suivant": "Fiche suivante",
+  "retour": "Retour au comptoir"
+ },
+ "grades": [
+  [
+   0,
+   "Apprentie au comptoir"
+  ],
+  [
+   60,
+   "Esthéticienne"
+  ],
+  [
+   160,
+   "Responsable de cabine"
+  ],
+  [
+   280,
+   "Manageuse d'institut"
+  ],
+  [
+   400,
+   "Directrice d'enseigne"
+  ]
+ ],
+ "theme": {
+  "bg": "#4a2340",
+  "bg2": "#22101d",
+  "carte": "#f6e7e4",
+  "carte2": "#e6c9c3",
+  "encre": "#2b1a24",
+  "accent": "#b3204f",
+  "ok": "#2f7d4f",
+  "on": "#f8ede9",
+  "mute": "#d4b8c6",
+  "titre": "\"Outfit\",system-ui,sans-serif",
+  "texte": "\"Source Serif 4\",Georgia,serif",
+  "polices": "https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;900&family=Source+Serif+4:wght@400;600&display=swap"
+ }
+};
+const LEVELS=[
+ {
+  "id": "k12",
+  "titre": "Le chiffre d'affaires",
+  "seq": "KPI 1-2",
+  "memo": [
+   "CA = somme de toutes les ventes HT : prestations + produits.",
+   "Prix HT = prix TTC ÷ 1,2 (TVA 20 %). On ne retire jamais 20 % au TTC.",
+   "CA d'une prestation = nombre de prestations × prix moyen HT.",
+   "Part d'une prestation = CA de la prestation ÷ CA total × 100.",
+   "La somme des parts fait 100 %. Sinon, une ligne a été oubliée.",
+   "Beaucoup de passages ne veut pas dire beaucoup de CA : regarde le prix."
+  ],
+  "cards": [
+   {
+    "c": "Octobre chez Lilou : 32 soins visage à 48,50 € HT en moyenne et 40 épilations à 21,00 € HT en moyenne. Aucune autre vente.",
+    "q": "Quel est le CA HT d'octobre ?",
+    "o": [
+     "2 870,40 €",
+     "1 552,00 €",
+     "2 392,00 €",
+     "69,50 €"
+    ],
+    "a": 2,
+    "r": "CA = 32 × 48,50 + 40 × 21,00 = 1 552,00 + 840,00 = 2 392,00 € HT. 2 870,40 € serait le TTC.",
+    "i": "Le CA, c'est le tiroir-caisse vidé sur le comptoir : on compte tous les billets, pas seulement ceux d'une cabine."
+   },
+   {
+    "c": "Un soin éclat est affiché 57,60 € TTC sur la carte des prix.",
+    "q": "Quel est son prix HT ?",
+    "o": [
+     "48,00 €",
+     "46,08 €",
+     "69,12 €"
+    ],
+    "a": 0,
+    "r": "HT = TTC ÷ 1,2 = 57,60 ÷ 1,2 = 48,00 €. Retirer 20 % du TTC (46,08 €) est faux : la TVA se calcule sur le HT.",
+    "i": "Le TTC, c'est le HT avec son manteau de TVA. Pour enlever le manteau, on divise par 1,2."
+   },
+   {
+    "c": "Léna annonce un CA de 6 240,00 € TTC pour novembre. Son objectif était de 5 500,00 € HT.",
+    "q": "A-t-elle atteint son objectif ?",
+    "o": [
+     "Non, son CA HT est de 5 200,00 €",
+     "Oui, 6 240,00 € dépasse 5 500,00 €",
+     "Impossible à savoir"
+    ],
+    "a": 0,
+    "r": "On compare HT avec HT : 6 240,00 ÷ 1,2 = 5 200,00 € HT, en dessous de 5 500,00 €.",
+    "i": "Comparer HT et TTC, c'est comparer un poids avec et sans le carton : le carton ne t'appartient pas."
+   },
+   {
+    "c": "Mars : soins visage 1 873,50 € HT. CA total de l'institut : 5 012,40 € HT.",
+    "q": "Quelle est la part des soins visage dans le CA ?",
+    "o": [
+     "62,6 %",
+     "37,4 %",
+     "267,5 %"
+    ],
+    "a": 1,
+    "r": "Part = 1 873,50 ÷ 5 012,40 × 100 = 37,4 %. On divise toujours la partie par le total.",
+    "i": "Une part de gâteau : la part se mesure par rapport au gâteau entier, jamais l'inverse."
+   },
+   {
+    "c": "En avril, Sarah fait 58 épilations à 22,00 € HT et 31 soins visage à 54,00 € HT.",
+    "q": "Quelle activité rapporte le plus de CA ?",
+    "o": [
+     "Les soins visage : 1 674,00 €",
+     "Les épilations : 58 passages",
+     "Les deux rapportent autant"
+    ],
+    "a": 0,
+    "r": "Épilations 58 × 22,00 = 1 276,00 € ; soins visage 31 × 54,00 = 1 674,00 €. Le prix pèse plus que le nombre.",
+    "i": "Dix pièces de 20 centimes valent moins qu'un billet de 5 € : compter les pièces ne suffit pas."
+   },
+   {
+    "c": "Inès calcule les parts de son CA : soins visage 41 %, épilations 33 %, manucures 14 %. Total : 88 %.",
+    "q": "Que se passe-t-il ?",
+    "o": [
+     "C'est normal, les arrondis font perdre des points",
+     "Le CA total est faux, il faut le refaire en TTC",
+     "Une ligne de CA a été oubliée, sans doute les ventes de produits"
+    ],
+    "a": 2,
+    "r": "La somme des parts doit faire 100 % (à l'arrondi près). 12 % qui manquent : une ligne entière a été oubliée.",
+    "i": "Un puzzle à 88 % : il manque des pièces, ce n'est pas un problème de colle."
+   },
+   {
+    "c": "Manon calcule son CA de mai : 4 180,20 € de prestations. Elle a aussi vendu 640,30 € de produits au comptoir.",
+    "q": "Quel est le CA de mai ?",
+    "o": [
+     "4 180,20 €",
+     "4 820,50 €",
+     "640,30 €"
+    ],
+    "a": 1,
+    "r": "Le CA additionne prestations et ventes de produits : 4 180,20 + 640,30 = 4 820,50 € HT.",
+    "i": "Le comptoir est une deuxième caisse de l'institut : elle compte aussi."
+   },
+   {
+    "c": "Chez Zoé, les épilations font 45 % des passages mais 25 % du CA.",
+    "q": "Quelle action est la plus logique ?",
+    "o": [
+     "Proposer un soin ou un produit complémentaire aux clientes épilation",
+     "Supprimer les épilations",
+     "Baisser le prix des soins visage"
+    ],
+    "a": 0,
+    "r": "Les épilations amènent du monde mais peu de CA par passage : on cherche à augmenter ce que rapporte chaque passage.",
+    "i": "Les clientes épilation sont déjà dans la boutique : c'est le moment de leur montrer la vitrine."
+   }
+  ]
+ },
+ {
+  "id": "k35",
+  "titre": "Panier, transformation, CA par employé",
+  "seq": "KPI 3-5",
+  "memo": [
+   "Panier moyen = CA ÷ nombre de visites (pas de clientes différentes).",
+   "Taux de transformation (livret) = RDV pris ÷ contacts × 100. Repère : 80 à 90 %.",
+   "Les RDV honorés servent à un autre KPI : ne pas les utiliser ici.",
+   "ETP : temps plein = 1 ; temps partiel = heures ÷ 35 (mi-temps = 0,5).",
+   "CA par employé = CA ÷ nombre d'ETP.",
+   "Monter le panier moyen : vente additionnelle, soin complémentaire, coffret."
+  ],
+  "cards": [
+   {
+    "c": "Octobre : CA 4 912,60 € HT, 118 visites, 96 clientes différentes.",
+    "q": "Quel est le panier moyen ?",
+    "o": [
+     "51,17 €",
+     "4 912,60 €",
+     "41,63 €"
+    ],
+    "a": 2,
+    "r": "Panier moyen = CA ÷ visites = 4 912,60 ÷ 118 = 41,63 €. Une cliente venue deux fois remplit deux paniers.",
+    "i": "Au supermarché, on compte les tickets de caisse, pas les clients fidèles."
+   },
+   {
+    "c": "Même institut : 118 visites, CA 4 912,60 €. La gérante vise un panier moyen de 45,00 €.",
+    "q": "Combien de CA en plus, à visites égales ?",
+    "o": [
+     "397,40 €",
+     "3,37 €",
+     "5 310,00 €"
+    ],
+    "a": 0,
+    "r": "118 × 45,00 = 5 310,00 € ; 5 310,00 − 4 912,60 = 397,40 € de CA en plus, sans nouvelle cliente.",
+    "i": "Quelques euros de plus dans chaque sac, multipliés par 118 sacs, et le tiroir se remplit."
+   },
+   {
+    "c": "Camille veut augmenter son panier moyen avant Noël.",
+    "q": "Quelle action agit vraiment sur le panier moyen ?",
+    "o": [
+     "Proposer un coffret ou un produit en fin de soin",
+     "Une campagne Instagram pour attirer de nouvelles clientes",
+     "Ouvrir le samedi après-midi"
+    ],
+    "a": 0,
+    "r": "Le panier moyen monte quand chaque visite rapporte plus : vente additionnelle. Attirer plus de clientes augmente le CA, pas le panier.",
+    "i": "Le panier grossit quand on ajoute un article dedans, pas quand on ouvre une deuxième caisse."
+   },
+   {
+    "c": "Septembre : 156 contacts (appels, messages, passages), 131 RDV pris, 124 RDV honorés.",
+    "q": "Quel est le taux de transformation ?",
+    "o": [
+     "79,5 %",
+     "84,0 %",
+     "94,7 %"
+    ],
+    "a": 1,
+    "r": "Taux de transformation = RDV pris ÷ contacts × 100 = 131 ÷ 156 × 100 = 84,0 %. Les 124 RDV honorés ne servent pas ici.",
+    "i": "La transformation se joue au téléphone : la question est « combien ont dit oui au rendez-vous ? »."
+   },
+   {
+    "c": "L'Institut Rose a un taux de transformation de 68,5 %.",
+    "q": "Qu'en conclure ?",
+    "o": [
+     "Sous le repère de 80 % : travailler l'accueil téléphonique et les réponses aux messages",
+     "Bon résultat, plus de la moitié des contacts prennent RDV",
+     "Il faut baisser tous les prix"
+    ],
+    "a": 0,
+    "r": "Repère : 80 à 90 %. À 68,5 %, près d'un contact sur trois repart sans RDV : l'accueil est à revoir.",
+    "i": "Un filet de pêche troué : les poissons sont là, ils passent au travers."
+   },
+   {
+    "c": "Emma travaille à temps plein. Son employée travaille 28 heures par semaine (temps plein = 35 heures).",
+    "q": "Combien d'ETP compte l'institut ?",
+    "o": [
+     "2 ETP",
+     "1,28 ETP",
+     "1,8 ETP"
+    ],
+    "a": 2,
+    "r": "28 ÷ 35 = 0,8 ETP pour l'employée ; 1 + 0,8 = 1,8 ETP.",
+    "i": "L'ETP compte les heures, pas les têtes : deux mi-temps font une seule personne à plein temps."
+   },
+   {
+    "c": "Octobre : CA 5 436,90 € HT. Une gérante à temps plein, une employée à mi-temps.",
+    "q": "Quel est le CA par employé ?",
+    "o": [
+     "2 718,45 €",
+     "3 624,60 €",
+     "8 155,35 €"
+    ],
+    "a": 1,
+    "r": "ETP = 1 + 0,5 = 1,5. CA par employé = 5 436,90 ÷ 1,5 = 3 624,60 €.",
+    "i": "Diviser le CA par l'équipe, c'est voir ce que chaque paire de mains rapporte."
+   },
+   {
+    "c": "Septembre : CA 4 812,30 € avec 1 ETP. Octobre, après une embauche à mi-temps : CA 6 285,90 € avec 1,5 ETP.",
+    "q": "Le CA par employé a-t-il augmenté ?",
+    "o": [
+     "Non, il passe de 4 812,30 € à 4 190,60 €",
+     "Oui, le CA a augmenté de 1 473,60 €",
+     "On ne peut pas comparer"
+    ],
+    "a": 0,
+    "r": "6 285,90 ÷ 1,5 = 4 190,60 € par ETP contre 4 812,30 €. Le CA monte, la productivité par ETP baisse.",
+    "i": "Une équipe plus grande qui rapporte plus, mais chacune rapporte moins : le gâteau grandit moins vite que le nombre de parts."
+   }
+  ]
+ },
+ {
+  "id": "k67",
+  "titre": "Marge brute, taux de marge et de marque",
+  "seq": "KPI 6-7",
+  "memo": [
+   "Marge brute = CA − achats consommés (produits et consommables utilisés).",
+   "Marge brute en % = marge brute ÷ CA × 100.",
+   "Taux de marge = (PV HT − PA HT) ÷ PA HT × 100.",
+   "Taux de marque = (PV HT − PA HT) ÷ PV HT × 100. Repère : 50 à 65 %.",
+   "Toujours convertir le prix de vente en HT avant de calculer.",
+   "Le taux de marque est toujours plus petit que le taux de marge."
+  ],
+  "cards": [
+   {
+    "c": "Novembre : CA 5 130,40 € HT. Achats de produits et consommables utilisés : 1 247,85 €.",
+    "q": "Quelle est la marge brute ?",
+    "o": [
+     "6 378,25 €",
+     "1 247,85 €",
+     "3 882,55 €"
+    ],
+    "a": 2,
+    "r": "Marge brute = CA − achats consommés = 5 130,40 − 1 247,85 = 3 882,55 €.",
+    "i": "Ce qui reste dans le tiroir une fois le fournisseur payé."
+   },
+   {
+    "c": "Même institut : marge brute 3 882,55 €, CA 5 130,40 €.",
+    "q": "Quelle est la marge brute en % du CA ?",
+    "o": [
+     "75,7 %",
+     "24,3 %",
+     "132,1 %"
+    ],
+    "a": 0,
+    "r": "3 882,55 ÷ 5 130,40 × 100 = 75,7 %. Sur 100 € encaissés, il reste 75,70 € après les achats.",
+    "i": "Sur chaque billet de 10 € encaissé, 7,57 € restent dans l'institut."
+   },
+   {
+    "c": "La gérante voit 3 882,55 € de marge brute et pense : « C'est mon bénéfice. »",
+    "q": "A-t-elle raison ?",
+    "o": [
+     "Non, elle doit encore payer loyer, salaires, assurances, électricité",
+     "Oui, la marge brute est le bénéfice",
+     "Non, elle doit encore payer ses achats de produits"
+    ],
+    "a": 0,
+    "r": "La marge brute sert à couvrir les charges fixes. Les achats sont déjà déduits. Le bénéfice vient après.",
+    "i": "La marge brute, c'est le salaire brut de l'institut : il reste les prélèvements avant le net."
+   },
+   {
+    "c": "Un sérum est acheté 18,20 € HT et vendu 44,00 € HT.",
+    "q": "Quel est son taux de marge ?",
+    "o": [
+     "58,6 %",
+     "141,8 %",
+     "41,4 %"
+    ],
+    "a": 1,
+    "r": "Taux de marge = (44,00 − 18,20) ÷ 18,20 × 100 = 141,8 %. On divise par le prix d'achat.",
+    "i": "Le taux de marge regarde depuis le fournisseur : combien j'ai gagné par rapport à ce que j'ai payé."
+   },
+   {
+    "c": "Même sérum : prix d'achat 18,20 € HT, prix de vente 44,00 € HT.",
+    "q": "Quel est son taux de marque ?",
+    "o": [
+     "58,6 %",
+     "141,8 %",
+     "41,4 %"
+    ],
+    "a": 0,
+    "r": "Taux de marque = (44,00 − 18,20) ÷ 44,00 × 100 = 58,6 %. On divise par le prix de vente. Dans le repère 50-65 %.",
+    "i": "Le taux de marque regarde depuis la cliente : quelle part de son prix reste à l'institut."
+   },
+   {
+    "c": "Une crème est achetée 15,40 € HT et affichée 39,60 € TTC.",
+    "q": "Quel est son taux de marque ?",
+    "o": [
+     "61,1 %",
+     "157,1 %",
+     "53,3 %"
+    ],
+    "a": 2,
+    "r": "PV HT = 39,60 ÷ 1,2 = 33,00 €. Marque = (33,00 − 15,40) ÷ 33,00 × 100 = 53,3 %. Calculer sur le TTC donne 61,1 %, faux.",
+    "i": "La TVA n'est pas à toi : la garder dans le calcul, c'est compter l'argent de l'État dans ta marge."
+   },
+   {
+    "c": "Un produit a 120 % de taux de marge. Sa vendeuse annonce 140 % de taux de marque.",
+    "q": "Est-ce possible ?",
+    "o": [
+     "Oui, si le prix de vente est élevé",
+     "Non, le taux de marque reste toujours sous 100 % et sous le taux de marge",
+     "Oui, les deux taux sont toujours égaux"
+    ],
+    "a": 1,
+    "r": "Même écart PV − PA, mais divisé par PV, plus grand que PA : la marque est toujours plus petite que la marge, et sous 100 %.",
+    "i": "Même part de gâteau : comparée au petit gâteau (PA) elle paraît grosse, comparée au grand (PV) elle paraît petite."
+   },
+   {
+    "c": "Julie achète un baume 20,00 € HT. Elle veut 50 % de taux de marque.",
+    "q": "Quel prix de vente HT doit-elle fixer ?",
+    "o": [
+     "40,00 €",
+     "30,00 €",
+     "25,00 €"
+    ],
+    "a": 0,
+    "r": "À 40,00 € : (40,00 − 20,00) ÷ 40,00 = 50 % de marque. À 30,00 € on a 50 % de marge mais seulement 33,3 % de marque.",
+    "i": "50 % de marque = la moitié du prix reste à l'institut : le prix de vente vaut le double de l'achat."
+   }
+  ]
+ },
+ {
+  "id": "k8",
+  "titre": "Le seuil de rentabilité",
+  "seq": "KPI 8",
+  "memo": [
+   "Charges fixes : ne bougent pas avec l'activité (loyer, salaires, assurance).",
+   "Charges variables : suivent l'activité (cire, produits, consommables).",
+   "Taux de MCV = (CA − charges variables) ÷ CA × 100.",
+   "Seuil de rentabilité = charges fixes ÷ taux de MCV.",
+   "CA au-dessus du SR : bénéfice. CA en dessous : perte.",
+   "Pour baisser le SR : baisser les charges fixes ou augmenter le taux de MCV."
+  ],
+  "cards": [
+   {
+    "c": "Le loyer de l'institut est de 890,00 € par mois, qu'il y ait 50 ou 150 clientes.",
+    "q": "Quelle charge est-ce ?",
+    "o": [
+     "Une charge fixe",
+     "Une charge variable"
+    ],
+    "a": 0,
+    "r": "Elle ne dépend pas du nombre de clientes : c'est une charge fixe.",
+    "i": "Le loyer tombe même un mois où le rideau reste baissé."
+   },
+   {
+    "c": "La cire chaude : plus il y a d'épilations, plus l'institut en achète.",
+    "q": "Quelle charge est-ce ?",
+    "o": [
+     "Une charge variable",
+     "Une charge fixe"
+    ],
+    "a": 0,
+    "r": "Elle suit l'activité : charge variable.",
+    "i": "La cire fond au rythme des rendez-vous."
+   },
+   {
+    "c": "Octobre : CA 5 284,60 € HT. Charges variables : 1 426,84 €.",
+    "q": "Quel est le taux de marge sur coûts variables (MCV) ?",
+    "o": [
+     "73,0 %",
+     "27,0 %",
+     "270,4 %"
+    ],
+    "a": 0,
+    "r": "MCV = 5 284,60 − 1 426,84 = 3 857,76 €. Taux de MCV = 3 857,76 ÷ 5 284,60 × 100 = 73,0 %. On divise par le CA.",
+    "i": "Sur 100 € encaissés, 73 € restent pour payer le loyer et les salaires."
+   },
+   {
+    "c": "Charges fixes mensuelles : 4 620,00 €. Taux de MCV : 74 %.",
+    "q": "Quel est le seuil de rentabilité mensuel ?",
+    "o": [
+     "3 418,80 €",
+     "6 243,24 €",
+     "17 769,23 €"
+    ],
+    "a": 1,
+    "r": "SR = 4 620,00 ÷ 0,74 = 6 243,24 € de CA. En dessous, l'institut perd de l'argent.",
+    "i": "Le SR, c'est la hauteur de la marche : tant que le CA ne l'a pas franchie, on ne gagne rien."
+   },
+   {
+    "c": "SR mensuel : 6 243,24 €. CA de novembre : 5 980,70 €.",
+    "q": "Quelle est la situation de novembre ?",
+    "o": [
+     "Perte, le CA est sous le seuil de rentabilité",
+     "Bénéfice, le CA dépasse 5 000 €",
+     "Ni perte ni bénéfice"
+    ],
+    "a": 0,
+    "r": "5 980,70 € < 6 243,24 € : les charges fixes ne sont pas couvertes, le mois est en perte.",
+    "i": "Le bateau n'est pas encore à flot : il manque de l'eau sous la coque."
+   },
+   {
+    "c": "Charges fixes : 4 620,00 €, taux de MCV 74 %. Le loyer augmente de 300,00 € par mois.",
+    "q": "Quel est le nouveau seuil de rentabilité ?",
+    "o": [
+     "6 543,24 €",
+     "6 465,24 €",
+     "6 648,65 €"
+    ],
+    "a": 2,
+    "r": "Nouvelles charges fixes : 4 920,00 €. SR = 4 920,00 ÷ 0,74 = 6 648,65 €. Le SR monte de plus que les 300 €.",
+    "i": "Chaque euro de charge fixe en plus demande plus d'un euro de CA pour être payé, car seuls 74 centimes par euro restent."
+   },
+   {
+    "c": "Une gérante veut baisser son seuil de rentabilité.",
+    "q": "Quelle action le fait baisser ?",
+    "o": [
+     "Augmenter son CA",
+     "Renégocier ses achats de produits pour augmenter le taux de MCV",
+     "Embaucher une apprentie supplémentaire"
+    ],
+    "a": 1,
+    "r": "SR = charges fixes ÷ taux de MCV. Augmenter le taux de MCV le fait baisser. Le CA ne change pas le SR ; une embauche l'augmente.",
+    "i": "Pour franchir la marche plus facilement, on la rabote : on ne change pas sa hauteur en courant plus vite."
+   },
+   {
+    "c": "Salaire de l'employée : 1 850,00 € brut par mois, quel que soit le nombre de rendez-vous.",
+    "q": "Quelle charge est-ce ?",
+    "o": [
+     "Une charge variable",
+     "Une charge fixe"
+    ],
+    "a": 1,
+    "r": "Salaire mensuel fixe, indépendant de l'activité : charge fixe.",
+    "i": "Le salaire tombe à la fin du mois, agenda plein ou vide."
+   }
+  ]
+ },
+ {
+  "id": "boss",
+  "titre": "Le bilan de l'Institut Céleste",
+  "seq": "Final",
+  "boss": true,
+  "memo": [
+   "Institut Céleste, novembre. Lou à temps plein, Clara à mi-temps.",
+   "Soins visage 36 × 55,00 € HT ; épilations 52 × 23,50 € ; manucures 14 × 33,00 € ; produits 731,40 €.",
+   "109 visites. 148 contacts, 125 RDV pris, 119 RDV honorés.",
+   "Achats consommés (seules charges variables) : 1 186,76 €. Charges fixes : 3 540,00 €.",
+   "Masque : acheté 12,60 € HT, affiché 34,80 € TTC."
+  ],
+  "cards": [
+   {
+    "c": "Institut Céleste, novembre : soins visage 36 × 55,00 € HT, épilations 52 × 23,50 €, manucures 14 × 33,00 €, produits 731,40 €.",
+    "q": "Quel est le CA de novembre ?",
+    "o": [
+     "3 664,00 €",
+     "5 274,48 €",
+     "4 395,40 €"
+    ],
+    "a": 2,
+    "r": "1 980,00 + 1 222,00 + 462,00 + 731,40 = 4 395,40 € HT. 3 664,00 € oublie les produits ; 5 274,48 € est le TTC.",
+    "i": "Le tiroir-caisse entier, comptoir compris."
+   },
+   {
+    "c": "CA de novembre : 4 395,40 €. Soins visage : 36 × 55,00 €.",
+    "q": "Quelle est la part des soins visage dans le CA ?",
+    "o": [
+     "45,0 %",
+     "36,0 %",
+     "55,0 %"
+    ],
+    "a": 0,
+    "r": "1 980,00 ÷ 4 395,40 × 100 = 45,0 %.",
+    "i": "Presque une part de gâteau sur deux vient de la cabine visage."
+   },
+   {
+    "c": "CA de novembre : 4 395,40 €. 109 visites, 148 contacts, 125 RDV pris.",
+    "q": "Quel est le panier moyen ?",
+    "o": [
+     "40,33 €",
+     "35,16 €",
+     "29,70 €"
+    ],
+    "a": 0,
+    "r": "4 395,40 ÷ 109 = 40,33 €. On divise par les visites, ni par les RDV pris ni par les contacts.",
+    "i": "Un ticket par passage en caisse."
+   },
+   {
+    "c": "148 contacts, 125 RDV pris, 119 RDV honorés.",
+    "q": "Quel est le taux de transformation ?",
+    "o": [
+     "80,4 %",
+     "84,5 %",
+     "95,2 %"
+    ],
+    "a": 1,
+    "r": "125 ÷ 148 × 100 = 84,5 %, dans le repère 80-90 %. 119 sert à un autre KPI.",
+    "i": "On compte les « oui » au téléphone."
+   },
+   {
+    "c": "CA 4 395,40 €. Lou à temps plein, Clara à mi-temps.",
+    "q": "Quel est le CA par employé ?",
+    "o": [
+     "2 930,27 €",
+     "2 197,70 €",
+     "4 395,40 €"
+    ],
+    "a": 0,
+    "r": "ETP = 1 + 0,5 = 1,5. 4 395,40 ÷ 1,5 = 2 930,27 €.",
+    "i": "Clara compte pour une demi-paire de mains."
+   },
+   {
+    "c": "CA 4 395,40 €. Achats consommés : 1 186,76 €.",
+    "q": "Quelle est la marge brute et son taux ?",
+    "o": [
+     "5 582,16 € soit 127,0 %",
+     "3 208,64 € soit 270,4 %",
+     "3 208,64 € soit 73,0 %"
+    ],
+    "a": 2,
+    "r": "4 395,40 − 1 186,76 = 3 208,64 €. 3 208,64 ÷ 4 395,40 × 100 = 73,0 %.",
+    "i": "Sur 100 € encaissés, 73 € restent après le fournisseur."
+   },
+   {
+    "c": "Masque : acheté 12,60 € HT, affiché 34,80 € TTC.",
+    "q": "Quel est son taux de marque ?",
+    "o": [
+     "63,8 %",
+     "56,6 %",
+     "130,2 %"
+    ],
+    "a": 1,
+    "r": "PV HT = 34,80 ÷ 1,2 = 29,00 €. Marque = (29,00 − 12,60) ÷ 29,00 × 100 = 56,6 %. 63,8 % vient du TTC, 130,2 % est le taux de marge.",
+    "i": "Enlève le manteau de TVA avant de mesurer."
+   },
+   {
+    "c": "Charges fixes : 3 540,00 €. Taux de MCV : 73 % (les achats consommés sont les seules charges variables). CA de novembre : 4 395,40 €.",
+    "q": "Quel est le SR et la situation de novembre ?",
+    "o": [
+     "SR 4 849,32 € : perte",
+     "SR 2 584,20 € : bénéfice",
+     "SR 4 849,32 € : bénéfice"
+    ],
+    "a": 0,
+    "r": "SR = 3 540,00 ÷ 0,73 = 4 849,32 €. CA 4 395,40 € < SR : novembre est en perte.",
+    "i": "La marche est à 4 849 € et Céleste s'arrête à 4 395 €."
+   }
+  ]
+ }
+];
+
+const M=CONFIG.mots,T=CONFIG.theme||{};
+const root=document.documentElement.style;
+for(const [k,v] of Object.entries(T)){if(k!=='polices'&&v)root.setProperty('--'+k,v)}
+if(T.polices){document.getElementById('fonts').href=T.polices}
+document.title=CONFIG.titre;
+const KEY='jeu-'+CONFIG.id;
+let S={xp:0,best:{},done:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=Object.assign(S,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const SEUIL=CONFIG.seuil||.8;
+const rank=()=>{let r=CONFIG.grades[0],n=null;for(let k=0;k<CONFIG.grades.length;k++){if(S.xp>=CONFIG.grades[k][0]){r=CONFIG.grades[k];n=CONFIG.grades[k+1]||null}}return{r,n}};
+const app=document.getElementById('app');
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const normaux=LEVELS.filter(l=>!l.boss).map(l=>l.id);
+const unlocked=lv=>!lv.boss||normaux.every(id=>S.done[id]);
+function home(){
+  const {r,n}=rank();const pct=n?Math.round((S.xp-r[0])/(n[0]-r[0])*100):100;
+  app.innerHTML=`<h1>${esc(CONFIG.titre)}</h1><p class="sub">${esc(CONFIG.sousTitre)}</p>
+  <div class="top"><span class="rank">${esc(r[1])}</span><div class="xpbar"><i style="width:${pct}%"></i></div><span class="xptxt">${S.xp} XP${n?` · prochain grade à ${n[0]}`:''}</span></div>
+  <div class="levels">${LEVELS.map(lv=>{const ok=unlocked(lv);const b=S.best[lv.id];return `<button class="lv" data-go="${esc(lv.id)}" ${ok?'':'disabled'}><b>${esc(lv.titre)}</b><small>${esc(lv.seq)} · ${lv.cards.length} ${esc(M.cartes)}${lv.boss?' · débloqué après les autres niveaux':''}</small><div class="best">${b!=null?`Meilleur score : ${b} / ${lv.cards.length}`:(ok?'Pas encore joué':'Verrouillé')}</div>${S.done[lv.id]?`<span class="stamp">${esc(M.maitrise)}</span>`:''}</button>`}).join('')}</div>
+  <div class="row">${LEVELS.map(lv=>`<button class="btn ghost" data-memo="${esc(lv.id)}">Fiche ${esc(lv.seq)}</button>`).join('')}</div>
+  <p class="note">Niveau ${esc(M.maitrise.toLowerCase())} : au moins ${Math.round(SEUIL*100)} % de bonnes réponses du premier coup. 10 XP par bonne réponse, +5 en série de 3. Progression gardée dans ce navigateur.</p>`;
+}
+function memo(id){const lv=LEVELS.find(l=>l.id===id);document.getElementById('memoBody').innerHTML=`<h2>Fiche ${esc(lv.seq)} — ${esc(lv.titre)}</h2><ul>${lv.memo.map(m=>`<li>${esc(m)}</li>`).join('')}</ul>`;const d=document.getElementById('memo');try{d.showModal()}catch(e){d.setAttribute('open','')}}
+let G=null;
+function start(id){const lv=LEVELS.find(l=>l.id===id);G={lv,queue:shuffle(lv.cards.map((c,k)=>k)),first:new Set(),missed:new Set(),pos:0,streak:0,gain:0,answered:false};card()}
+function card(){
+  const {lv,queue,pos}=G;const k=queue[pos];const c=lv.cards[k];G.answered=false;
+  const total=queue.length;
+  app.innerHTML=`<div class="hud"><span>${esc(lv.seq)} · ${esc(lv.titre)}</span><span>${esc(M.carte)} <b>${pos+1}</b> / ${total} · Série <b>${G.streak}</b> · +<b>${G.gain}</b> XP</span></div>
+  <div class="prog"><i style="width:${pos/total*100}%"></i></div>
+  <article class="file" data-tab="${esc(M.carte)} n° ${pos+1}${G.missed.has(k)?' · à revoir':''}">
+    <span class="verdict" id="vd"></span>
+    <p class="ctx">${esc(c.c)}</p><p class="q">${esc(c.q)}</p>
+    <div class="opts">${c.o.map((o,j)=>`<button class="opt" data-opt="${j}">${esc(o)}</button>`).join('')}</div>
+    <div class="fb" id="fb"><p><span class="lab">${esc(M.regle)}</span>${esc(c.r)}</p><p class="img"><span class="lab">${esc(M.image)}</span>${esc(c.i)}</p><div class="row"><button class="btn red" data-next>${esc(M.suivant)}</button><button class="btn ghost" data-quit style="color:var(--encre);border-color:var(--carte2)">Quitter</button></div></div>
+  </article>`;
+}
+function answer(j){
+  if(G.answered)return;G.answered=true;
+  const k=G.queue[G.pos];const c=G.lv.cards[k];const ok=j===c.a;
+  document.querySelectorAll('.opt').forEach((b,x)=>{b.disabled=true;if(x===c.a)b.classList.add('good');else if(x===j)b.classList.add('bad')});
+  const vd=document.getElementById('vd');vd.textContent=ok?M.valide:M.rejete;vd.className='verdict show '+(ok?'v-ok':'v-ko');
+  if(ok){G.streak++;let g=10+(G.streak>=3?5:0);if(G.missed.has(k))g=5;G.gain+=g;S.xp+=g;if(!G.missed.has(k))G.first.add(k)}
+  else{G.streak=0;G.missed.add(k);G.queue.push(k)}
+  save();document.getElementById('fb').classList.add('show');document.querySelector('[data-next]').focus();
+}
+function next(){G.pos++;if(G.pos>=G.queue.length)end();else card()}
+function end(){
+  const {lv}=G;const n=lv.cards.length;const sc=G.first.size;const pass=sc/n>=SEUIL;
+  S.best[lv.id]=Math.max(S.best[lv.id]||0,sc);if(pass)S.done[lv.id]=true;save();
+  const miss=[...G.missed].map(k=>lv.cards[k]);
+  app.innerHTML=`<div class="end"><h1>${pass?'Niveau '+esc(M.maitrise.toLowerCase()):'Encore un passage'}</h1><p class="sub">${esc(lv.titre)}</p>
+  <div class="big">${sc} / ${n}</div><p>justes du premier coup · +${G.gain} XP</p>
+  ${miss.length?`<div class="file miss" data-tab="À retenir"><ul>${miss.map(c=>`<li><b>${esc(c.q)}</b> ${esc(c.r)}</li>`).join('')}</ul></div>`:''}
+  <div class="row" style="justify-content:center"><button class="btn red" data-go="${esc(lv.id)}">Rejouer</button><button class="btn" data-home>${esc(M.retour)}</button></div></div>`;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.go){start(t.dataset.go)}
+  else if(t.dataset.memo){memo(t.dataset.memo)}
+  else if(t.dataset.opt!=null){answer(+t.dataset.opt)}
+  else if('next' in t.dataset){next()}
+  else if('quit' in t.dataset||'home' in t.dataset){G=null;home()}
+  else if(t.id==='memoClose'){const d=document.getElementById('memo');try{d.close()}catch(_){d.removeAttribute('open')}}
+});
+document.addEventListener('keydown',e=>{if(!G||!document.querySelector('.file'))return;const n=parseInt(e.key,10);if(!G.answered&&n>=1&&n<=4){if(document.querySelector(`[data-opt="${n-1}"]`))answer(n-1)}else if(G.answered&&e.key==='Enter'){e.preventDefault();next()}});
+home();
+}
+</script>
+</body>
+</html>
